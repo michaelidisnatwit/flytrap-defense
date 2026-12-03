@@ -481,6 +481,22 @@ ul.keys{margin:0;padding-left:18px;color:var(--muted);font-size:12.5px;display:g
 .mm-top>*{pointer-events:auto}
 .mm-gear{width:clamp(50px,min(6vw,8vh),78px);height:clamp(50px,min(6vw,8vh),78px);min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 38% 32%,#fbf6e6,#d9cfae 58%,#a8996f);border:4px solid var(--wood2);box-shadow:0 0 0 3px var(--wood3),0 5px 0 3px var(--wood3),0 10px 18px rgba(0,0,0,.35);transition:transform .15s}
 .mm-gear svg{width:72%;height:72%;transition:transform .5s}
+.mm-left{display:flex;align-items:center;gap:12px;pointer-events:none}
+.mm-left>*{pointer-events:auto}
+.mm-fs{width:clamp(40px,min(4.6vw,6.2vh),60px);height:clamp(40px,min(4.6vw,6.2vh),60px)}
+.mm-fs svg{width:62%;height:62%}
+.mm-fs:hover svg{transform:none}
+.js-fs .fs-out,.js-fs[aria-pressed="true"] .fs-in{display:none}
+.js-fs[aria-pressed="true"] .fs-out{display:inline}
+.fstip{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;background:rgba(6,12,8,.72);
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.fstip-c{max-width:420px;width:100%;max-height:100%;overflow:auto;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:18px;padding:18px 18px 16px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.fstip h2{margin:0 0 8px;font:800 19px/1.2 var(--display)}
+.fstip p{margin:0 0 8px;font-size:14px;line-height:1.5;color:#dfe9df}
+.fstip ol{margin:0 0 10px;padding-left:22px;font-size:14px;line-height:1.5}
+.fstip li{margin-bottom:6px}
+.fstip .n{font-size:12.5px;color:var(--muted)}
+.fstip button{width:100%;margin-top:6px}
 .mm-gear:hover:not(:disabled){border-color:var(--wood2)}
 .mm-gear:hover svg{transform:rotate(60deg)}
 .mm-gear:active{transform:translateY(3px)}
@@ -784,6 +800,7 @@ ul.keys{margin:0;padding-left:18px;color:var(--muted);font-size:12.5px;display:g
         <div class="pz-set">
           <div class="pz-row"><div><b>Game speed</b><small>How fast the bugs move and the plants work.</small></div>
             <div class="pz-seg" role="group" aria-label="Game speed"><button type="button" data-spd="1">x1</button><button type="button" data-spd="2">x2</button><button type="button" data-spd="3">x3</button></div></div>
+          <div class="pz-row" id="pzFsRow" hidden><div><b>Full screen</b><small id="pzFsS">Hides the browser bars so the game fills the screen.</small></div><button class="sw" id="pzFs" type="button" role="switch" aria-checked="false" aria-label="Full screen"></button></div>
           <div class="pz-row"><div><b>Auto start</b><small>After you start round 1, each next round starts by itself.</small></div><button class="sw js-auto" id="pzAuto" type="button" role="switch" aria-checked="false" aria-label="Auto start rounds"></button></div>
           <div class="pz-row"><div><b>Keep plant menu open</b><small>The plant menu stays open until you close it.</small></div><button class="sw" id="pzPin" type="button" role="switch" aria-checked="false" aria-label="Keep plant menu open"></button></div>
         </div>
@@ -824,7 +841,7 @@ ul.keys{margin:0;padding-left:18px;color:var(--muted);font-size:12.5px;display:g
   <section class="mm" id="menu" aria-label="Flytrap Defense main menu" hidden>
     <canvas id="mcv" aria-hidden="true"></canvas>
     <div class="mm-top">
-      <button class="mm-gear" id="mmSet" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M27.6 4.5l1.3 5.1a15 15 0 0 1 3.6 2.1l5-1.5 3.6 6.2-3.7 3.6a15 15 0 0 1 0 4.1l3.7 3.6-3.6 6.2-5-1.5a15 15 0 0 1-3.6 2.1l-1.3 5.1h-7.2l-1.3-5.1a15 15 0 0 1-3.6-2.1l-5 1.5-3.6-6.2 3.7-3.6a15 15 0 0 1 0-4.1L5 16.4l3.6-6.2 5 1.5a15 15 0 0 1 3.6-2.1l1.3-5.1z" fill="#6f7d72" stroke="#2f3a31" stroke-width="2.4" stroke-linejoin="round"/><circle cx="24" cy="24" r="7" fill="#e9e3cf" stroke="#2f3a31" stroke-width="2.4"/></svg></button>
+      <div class="mm-left"><button class="mm-gear" id="mmSet" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M27.6 4.5l1.3 5.1a15 15 0 0 1 3.6 2.1l5-1.5 3.6 6.2-3.7 3.6a15 15 0 0 1 0 4.1l3.7 3.6-3.6 6.2-5-1.5a15 15 0 0 1-3.6 2.1l-1.3 5.1h-7.2l-1.3-5.1a15 15 0 0 1-3.6-2.1l-5 1.5-3.6-6.2 3.7-3.6a15 15 0 0 1 0-4.1L5 16.4l3.6-6.2 5 1.5a15 15 0 0 1 3.6-2.1l1.3-5.1z" fill="#6f7d72" stroke="#2f3a31" stroke-width="2.4" stroke-linejoin="round"/><circle cx="24" cy="24" r="7" fill="#e9e3cf" stroke="#2f3a31" stroke-width="2.4"/></svg></button><button class="mm-gear mm-fs js-fs" id="mmFs" type="button" aria-label="Full screen" title="Full screen" aria-pressed="false" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path class="fs-in" d="M9 19V9h10M29 9h10v10M39 29v10H29M19 39H9V29" fill="none" stroke="#2f3a31" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path class="fs-out" d="M19 9v10H9M39 19H29V9M29 39V29h10M9 29h10v10" fill="none" stroke="#2f3a31" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
       <div class="mm-chips">
         <button class="mm-cont" id="mmCont" type="button" hidden>Continue game ▸</button>
         <button class="mm-chip" id="mmMed" type="button" title="Medals earned"><span id="mmMedI"></span><b id="mmMedN">0/12</b></button>
@@ -4149,7 +4166,7 @@ function settings(box){
   const ab=mk('div','row2');const at=mk('div');at.append(mk('b',null,'Sources and credits'),mk('small',null,'Research sources, photo credits and other credits.'));
   const ob=mk('button',null,'Open');ob.type='button';ob.addEventListener('click',()=>BIOAPI.open('sources',ob));ab.append(at,ob);w.appendChild(ab);
   const k=mk('div','row2');const kt=mk('div');kt.append(mk('b',null,'Controls'));
-  const ul=mk('ul','keys');for(const s of['Click or tap a planted trap to open its upgrades.','Keys 1–9 and 0 pick a plant. Esc cancels or closes.','Shift-click to plant several in a row.','Saved records stay in this browser.'])ul.appendChild(mk('li',null,s));
+  const ul=mk('ul','keys');for(const s of['Click or tap a planted trap to open its upgrades.','Keys 1–9 and 0 pick a plant. Esc cancels or closes. F switches full screen.','Shift-click to plant several in a row.','Saved records stay in this browser.'])ul.appendChild(mk('li',null,s));
   kt.appendChild(ul);k.appendChild(kt);w.appendChild(k);
   box.appendChild(w);
 }
@@ -4176,6 +4193,58 @@ $('pmenu').addEventListener('click',()=>{setPicker(false);open();});
 return{open,close,go,key,isPanel:()=>!panel.hidden,frame:()=>frameDraw(tNow,0)};
 })();
 /*END-MENU-JS*/
+/* ---------- Full screen. Android Chrome and computers can hide the browser bars. iPhone Safari cannot do that for a web page,
+   so there the button explains Add to Home Screen, which opens the game with no Safari bars at all. ---------- */
+const FS=(()=>{
+  const d=document,el=d.documentElement,ua=navigator.userAgent;
+  const can=()=>!!(d.fullscreenEnabled||d.webkitFullscreenEnabled)&&!!(el.requestFullscreen||el.webkitRequestFullscreen);
+  const on=()=>!!(d.fullscreenElement||d.webkitFullscreenElement);
+  const apple=/iPhone|iPod/.test(ua)||(/iPad|Macintosh/.test(ua)&&navigator.maxTouchPoints>1&&!can());
+  /* opened from the Home Screen (checked once at start: Chrome also reports this while a page is in full screen) */
+  const installed=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||(!on()&&matchMedia('(display-mode: fullscreen)').matches);
+  const useful=()=>!installed&&(can()||apple);
+  function sync(){
+    const show=useful(),o=on();
+    for(const b of d.querySelectorAll('.js-fs')){b.hidden=!show;b.setAttribute('aria-pressed',o?'true':'false');b.title=o?'Exit full screen':'Full screen';b.setAttribute('aria-label',b.title);}
+    const row=d.getElementById('pzFsRow'),sw=d.getElementById('pzFs'),sm=d.getElementById('pzFsS');
+    if(row)row.hidden=!show;
+    if(sw)sw.setAttribute('aria-checked',o?'true':'false');
+    if(sm&&!can())sm.textContent='On iPhone: add the game to your Home Screen.';
+  }
+  function tip(opener){
+    if(d.querySelector('.fstip'))return;
+    const o=d.createElement('div');o.className='fstip';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','fstipT');
+    o.innerHTML='<div class="fstip-c"><h2 id="fstipT">Play full screen on iPhone</h2>'+
+      '<p>Safari can’t hide its bars for a web page, but a Home Screen app has none:</p>'+
+      '<ol><li>Tap Safari’s <b>Share</b> button (on newer iPhones it’s inside the <b>•••</b> menu).</li>'+
+      '<li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li>'+
+      '<li>Open <b>Flytrap Defense</b> from your Home Screen. It fills the whole screen, upright or sideways.</li></ol>'+
+      '<p class="n">The Home Screen game keeps its own saved records, separate from Safari’s.</p>'+
+      '<button type="button">Got it</button></div>';
+    d.body.appendChild(o);
+    const app=d.getElementById('app'),was=app.inert;app.inert=true;
+    const b=o.querySelector('button');
+    const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}else if(e.key==='Tab'){e.preventDefault();b.focus();}};
+    function close(){removeEventListener('keydown',key,true);o.remove();app.inert=was;if(opener&&opener.isConnected)opener.focus({preventScroll:true});}
+    addEventListener('keydown',key,true);
+    o.addEventListener('click',e=>{if(e.target===o||e.target===b)close();});
+    b.focus({preventScroll:true});
+  }
+  function toggle(opener){
+    if(on()){const x=d.exitFullscreen||d.webkitExitFullscreen;try{const r=x.call(d);if(r&&r.catch)r.catch(()=>{});}catch(e){}return;}
+    if(can()){try{const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{if(apple)tip(opener);});}catch(e){if(apple)tip(opener);}return;}
+    tip(opener);
+  }
+  const changed=()=>{sync();for(const t of[60,300])setTimeout(()=>dispatchEvent(new Event('resize')),t);};
+  d.addEventListener('fullscreenchange',changed);d.addEventListener('webkitfullscreenchange',changed);
+  for(const id of['mmFs','pzFs']){const b=d.getElementById(id);if(b)b.addEventListener('click',e=>toggle(e.currentTarget));}
+  /* F switches full screen on a computer */
+  addEventListener('keydown',e=>{
+    if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&can()&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))&&!d.querySelector('.qrfs,.fstip')){e.preventDefault();toggle(null);}
+  });
+  sync();
+  return{toggle,sync,on,can};
+})();
 addEventListener('orientationchange',()=>{for(const t of[120,400])setTimeout(()=>dispatchEvent(new Event('resize')),t);});
 document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('[data-bio]');if(x&&!x.closest('#bio'))BIOAPI.open(x.dataset.bio,x);});
 $('sbbio').addEventListener('click',()=>BIOAPI.open(bioRoute(),$('sbbio')));
