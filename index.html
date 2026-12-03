@@ -385,6 +385,32 @@ ul.keys{margin:0;padding-left:18px;color:var(--muted);font-size:12.5px;display:g
   .hud>.chipstat:last-child{display:none}
   #pin{display:none}
 }
+/* Phones held upright: the stats bar and the gear get their own strip above the map (the shop below gives up that height,
+   so the map keeps its full width). Phones on their side: stats and gear sit in a column left of the map, and the round
+   buttons in a column to the right, so nothing covers the bug path. */
+@media (max-width:759px) and (orientation:portrait){
+  #app{--hudh:50px;--minh:280px;--free:max(0px,calc(100vh - 62.5vw - var(--hudh)))}
+  @supports (height:100dvh){#app{--free:max(0px,calc(100dvh - 62.5vw - var(--hudh)))}}
+  #app:not(.no-game) #fit{padding-top:calc(var(--st) + var(--hudh))}
+  #app .pz-gear{width:40px;height:40px;top:calc(var(--st) + 5px)}
+  .hud{top:calc(var(--st) + 10px);max-width:calc(100% - 66px)}
+}
+@media (max-height:520px) and (orientation:landscape){
+  #app{--hudw:100px;--ctlw:104px}
+  #app:not(.no-game) #fit{padding-left:calc(var(--sl) + var(--hudw))}
+  #app:not(.no-game):not(.sb-open) #fit{padding-right:calc(var(--sr) + var(--ctlw))}
+  #app .pz-gear{width:42px;height:42px;top:calc(var(--st) + 8px);right:auto!important;left:calc(var(--sl) + (var(--hudw) - 42px) / 2)}
+  .hud,#app.sb-open .hud{top:calc(var(--st) + 60px);left:calc(var(--sl) + 7px);width:calc(var(--hudw) - 14px);max-width:none;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:5px}
+  .hud .chipstat{flex-direction:column;align-items:flex-start;gap:2px;padding:4px 8px}
+  .hud .chipstat span{order:-1;display:block!important;font-size:8.5px;letter-spacing:.06em}
+  .hud .chipstat b::before{content:none!important}
+  .hud .chipstat b{font-size:15px}
+  .hud .chipstat.dtag{align-items:center}
+  .ctrl{right:calc(var(--sr) + 7px);width:calc(var(--ctlw) - 14px);flex-direction:column;align-items:stretch;gap:6px}
+  .ctrl button{white-space:normal;line-height:1.15;padding:8px 6px;font-size:13px}
+  .sbfoot{display:flex}
+  #app.sb-open .ctrl{visibility:hidden}
+}
 @media (prefers-reduced-motion:reduce){
   :root{--slide:.01s}
 }
@@ -4057,7 +4083,7 @@ function openQRFull(url,opener){
   o.addEventListener('click',e=>{if(e.target!==u)close();});
   x.focus({preventScroll:true});
   /* real full screen where the browser allows it (desktop browsers, Android Chrome); iPhone Safari keeps the page-filling view */
-  try{const p=o.requestFullscreen&&o.requestFullscreen({navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{});}catch(e){}
+  try{const p=!document.fullscreenElement&&o.requestFullscreen&&o.requestFullscreen({navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{});}catch(e){}
 }
 function shareRow(w){
   const r=mk('div','row2 mm-share');
