@@ -112,6 +112,9 @@ svg{display:block}
 
 /* shop */
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;padding:10px}
+.tcard,.tcard *{-webkit-user-drag:none}
+.tcard{touch-action:none}
+#app.dragging,#app.dragging *{cursor:grabbing!important}
 .tcard{position:relative;display:grid;grid-template-columns:40px auto minmax(0,1fr);column-gap:8px;align-items:center;align-content:start;text-align:left;padding:7px 9px 8px;min-height:60px}
 .tcard .ico{grid-column:1;grid-row:1/3;width:40px;height:40px}
 .tcard .nm{grid-column:2/-1;grid-row:1;font:700 12.5px/1.15 var(--display)}
@@ -2752,7 +2755,7 @@ function flash(text,ms){
 }
 function updateHint(){
   if(flashT)return;
-  if(placing){hintEl.textContent='Placing '+TYPES[placing].name+'. Tap a clear spot, or press Esc to cancel.';hintEl.hidden=false;}
+  if(placing){hintEl.textContent='Placing '+TYPES[placing].name+(lastPT==='mouse'?'. Tap a clear spot, or press Esc to cancel.':'. Tap a clear spot, or drag a card straight onto the map.');hintEl.hidden=false;}
   else hintEl.hidden=true;
 }
 
@@ -2886,7 +2889,7 @@ function pickType(k){
     if(k==='rosette'&&towers.filter(t=>t.type==='rosette').length>=3){flash('Only 3 Sunlit Rosettes fit on a map.');return;}
     if(money<priceOf(k)){flash('Not enough Growth Points for a '+TYPES[k].name+'.');return;}
     placing=k;selected=null;renderSel();showInfo(k);
-    if(sbOpen&&!pinned)closeSB();
+    if(sbOpen&&!pinned&&(lastPT==='mouse'||sbHidesMap())){closeSB();if(lastPT!=='mouse')lockUntil=0;}
   }
   clearTimeout(flashT);flashT=0;
   refreshUI();
@@ -3216,24 +3219,104 @@ cv.addEventListener('click',e=>{
   const p=toXY(e);
   const hitT=placing?null:towerAt(p);
   if(sbOpen&&!pinned&&sbView!=='up'&&!hitT)closeSB();
-  if(placing){
-    const prob=placeProblem(placing,p.x,p.y);
-    if(prob){flash(prob);return;}
-    const price=priceOf(placing);
-    if(usesSeed(placing)&&seeds>0)seeds--;
-    money-=price;ledger.towers+=price;
-    towers.push(makeTower(placing,p.x,p.y,price,true));
-    ring(p.x,p.y,30,'#63b86d',.3);
-    dirty=true;lastPlaceT=now;
-    clearTimeout(flashT);flashT=0;
-    if(!e.shiftKey){placing=null;showInfo(null);}
-    refreshUI();
-    return;
-  }
+  if(placing){plantAt(p,e.shiftKey);return;}
   /* one click or tap on a plant opens its upgrade menu; clicking bare ground deselects */
   if(hitT){openUpgrade(hitT);return;}
   select(null);
 });
+function plantAt(p,keep){
+  const prob=placeProblem(placing,p.x,p.y);
+  if(prob){flash(prob);return false;}
+  const price=priceOf(placing);
+  if(usesSeed(placing)&&seeds>0)seeds--;
+  money-=price;ledger.towers+=price;
+  towers.push(makeTower(placing,p.x,p.y,price,true));
+  ring(p.x,p.y,30,'#63b86d',.3);
+  dirty=true;lastPlaceT=performance.now();
+  clearTimeout(flashT);flashT=0;
+  if(!keep){placing=null;showInfo(null);}
+  refreshUI();
+  return true;
+}
+/* Drag a plant card onto the map and let go to plant it.
+   The game handles a finger that starts on a card itself (the browser never takes it over for scrolling):
+   a sideways drag, or a drag after a short hold, carries the plant; a quick up-or-down swipe scrolls the shop list. */
+const DRAG={id:null,k:null,btn:null,list:null,x0:0,y0:0,moved:0,mode:'',timer:0,type:'',suppress:-1e9,st0:0,ly:0,lt:0,vel:0,fling:0};
+function dragReset(){clearTimeout(DRAG.timer);DRAG.id=null;DRAG.k=null;DRAG.btn=null;DRAG.mode='';app.classList.remove('dragging');}
+function onMap(e){
+  if(sbOpen){const s=sbEl.getBoundingClientRect();if(e.clientX>=s.left&&e.clientX<=s.right&&e.clientY>=s.top&&e.clientY<=s.bottom)return false;}
+  const r=cv.getBoundingClientRect();
+  return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+}
+function sbHidesMap(){
+  const c=cv.getBoundingClientRect(),d=sbEl.getBoundingClientRect();
+  return Math.max(0,Math.min(c.right,d.right)-Math.max(c.left,d.left))*Math.max(0,Math.min(c.bottom,d.bottom)-Math.max(c.top,d.top))>c.width*c.height*0.04;
+}
+function dragStart(){
+  const k=DRAG.k;clearTimeout(DRAG.timer);
+  if(over||!curMap||pickerOpen){dragReset();return;}
+  if(k==='rosette'&&towers.filter(t=>t.type==='rosette').length>=3){flash('Only 3 Sunlit Rosettes fit on a map.');DRAG.suppress=performance.now();dragReset();return;}
+  if(money<priceOf(k)){flash('Not enough Growth Points for a '+TYPES[k].name+'.');DRAG.suppress=performance.now();dragReset();return;}
+  DRAG.mode='plant';DRAG.suppress=performance.now();
+  placing=k;selected=null;ghost=null;renderSel();showInfo(k);
+  try{if(DRAG.btn.hasPointerCapture(DRAG.id))DRAG.btn.releasePointerCapture(DRAG.id);}catch(e){}
+  /* keep the map where it is while the finger travels to it; only close the drawer first if it hides part of the map */
+  if(sbOpen&&!pinned&&sbHidesMap()){closeSB();lockUntil=0;}
+  app.classList.add('dragging');
+  try{if(DRAG.type!=='mouse'&&navigator.vibrate)navigator.vibrate(10);}catch(e){}
+  refreshUI();
+}
+function flingStep(){
+  const v=DRAG.list;if(!v||Math.abs(DRAG.vel)<0.02){DRAG.fling=0;return;}
+  v.scrollTop-=DRAG.vel*16;DRAG.vel*=0.94;DRAG.fling=requestAnimationFrame(flingStep);
+}
+shopEl.addEventListener('dragstart',e=>e.preventDefault());
+shopEl.addEventListener('pointerdown',e=>{
+  /* a new touch: a tap that only stops a coasting list does not pick a card */
+  DRAG.suppress=DRAG.fling?performance.now():-1e9;
+  cancelAnimationFrame(DRAG.fling);DRAG.fling=0;
+  const b=e.target.closest('.tcard');if(!b||e.button>0||DRAG.id!==null)return;
+  const k=Object.keys(shopBtns).find(x=>shopBtns[x]===b);if(!k)return;
+  Object.assign(DRAG,{id:e.pointerId,k,btn:b,list:b.closest('.sbviews'),x0:e.clientX,y0:e.clientY,moved:0,mode:'',type:e.pointerType||'mouse',vel:0});
+  lastPT=DRAG.type;clearTimeout(DRAG.timer);
+  if(DRAG.type!=='mouse')DRAG.timer=setTimeout(()=>{if(DRAG.id===e.pointerId&&!DRAG.mode)dragStart();},200);
+});
+addEventListener('pointermove',e=>{
+  if(e.pointerId!==DRAG.id)return;
+  const dx=e.clientX-DRAG.x0,dy=e.clientY-DRAG.y0;DRAG.moved=Math.max(DRAG.moved,Math.hypot(dx,dy));
+  if(!DRAG.mode){
+    if(DRAG.moved<8)return;
+    clearTimeout(DRAG.timer);DRAG.suppress=performance.now();
+    const v=DRAG.list,scrolls=v&&v.scrollHeight>v.clientHeight+4;
+    if(DRAG.type==='mouse'||!scrolls||Math.abs(dx)>Math.abs(dy)*1.1)dragStart();
+    else{DRAG.mode='scroll';DRAG.st0=v.scrollTop+dy;DRAG.ly=e.clientY;DRAG.lt=e.timeStamp;}
+    if(!DRAG.mode)return;
+  }
+  if(DRAG.mode==='scroll'){
+    DRAG.list.scrollTop=DRAG.st0-dy;DRAG.suppress=performance.now();
+    const dt=Math.max(1,e.timeStamp-DRAG.lt);DRAG.vel=DRAG.vel*0.6+0.4*(e.clientY-DRAG.ly)/dt;DRAG.ly=e.clientY;DRAG.lt=e.timeStamp;
+    return;
+  }
+  ghost=onMap(e)?toXY(e):null;
+});
+/* while carrying a plant, a finger must not scroll anything */
+document.addEventListener('touchmove',e=>{if(DRAG.mode==='plant'&&e.cancelable)e.preventDefault();},{passive:false});
+function dragEnd(e){
+  if(e.pointerId!==DRAG.id)return;
+  if(DRAG.mode==='plant'){
+    DRAG.suppress=performance.now();
+    if(e.type==='pointerup'&&placing&&onMap(e)){const p=toXY(e);ghost=p;if(plantAt(p,false)&&sbOpen&&!pinned)closeSB();}
+    else if(e.type==='pointerup'&&DRAG.moved>=24){placing=null;ghost=null;showInfo(null);refreshUI();}  /* dropped off the map: cancel */
+    /* a long press without moving leaves the plant picked, ready for a tap on the map */
+  }else if(DRAG.mode==='scroll'){
+    DRAG.suppress=performance.now();
+    if(e.type==='pointerup'&&e.timeStamp-DRAG.lt<90&&Math.abs(DRAG.vel)>0.1)DRAG.fling=requestAnimationFrame(flingStep);
+  }
+  dragReset();
+}
+addEventListener('pointerup',dragEnd);addEventListener('pointercancel',dragEnd);
+/* the click that follows a drag or a swipe must not toggle the card */
+shopEl.addEventListener('click',e=>{if(performance.now()-DRAG.suppress<700&&e.target.closest('.tcard')){e.stopPropagation();e.preventDefault();}},true);
 window.addEventListener('keydown',e=>{
   if(bioOpen)return;
   if(menuOpen){MENU.key(e);return;}
